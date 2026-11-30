@@ -1,3 +1,8 @@
+1.2.2 (not yet released)
+
+#97: Access `Unsafe` only on demand, and better protect against unavailability
+ (contributed by @Marcono1234)
+
 1.2.1 (02-Aug-2026)
 
 #85: Handle malformed LZF back references
