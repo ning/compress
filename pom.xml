@@ -107,9 +107,9 @@
                 <configuration>
                     <source>1.8</source>
                     <encoding>UTF-8</encoding>
-                    <links>
-                        <link>https://docs.oracle.com/javase/8/docs/api/</link>
-                    </links>
+                    <!-- No explicit JDK `<links>`: the plugin's `detectJavaApiLink` (default) links the
+                         JDK 8 API offline; fetching docs.oracle.com's `element-list` now gets redirected,
+                         which javadoc on JDK 25+ treats as an error -->
                 </configuration>
                 <executions>
                     <execution>
@@ -245,6 +245,34 @@
             Profile for fuzzing, setting ENV variable and configuring individual fuzz methods to run
             Should be run separately from regular build because it disables normal unit tests and only runs fuzz tests
         -->
+        <profile>
+            <!-- JDK 24+ (JEP 498): additionally run `UnsafeDeniedTest` with `Unsafe` memory access
+                 denied, to verify fallback to the Vanilla codecs -->
+            <id>jdk24+</id>
+            <activation>
+                <jdk>[24,)</jdk>
+            </activation>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-surefire-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>unsafe-denied</id>
+                                <goals>
+                                    <goal>test</goal>
+                                </goals>
+                                <configuration>
+                                    <test>UnsafeDeniedTest</test>
+                                    <argLine>--sun-misc-unsafe-memory-access=deny</argLine>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
         <profile>
             <id>fuzz</id>
             <build>
