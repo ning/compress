@@ -11,6 +11,8 @@ import java.lang.reflect.Field;
  * when it is actually used, so that users on newer JDKs where memory access through {@code Unsafe}
  * is deprecated (see also <a href="https://openjdk.org/jeps/498">JEP 498</a>) don't receive any
  * warnings when they don't use the {@code Unsafe}-based implementation.
+ *
+ * @since 1.2.2
  */
 @SuppressWarnings("restriction")
 public final class UnsafeAccess {
@@ -36,6 +38,12 @@ public final class UnsafeAccess {
 
     private UnsafeAccess() { }
 
+    /**
+     * Checks (once, lazily) whether {@code sun.misc.Unsafe} is available and usable
+     * on this platform.
+     *
+     * @return {@code true} if the {@code Unsafe}-based codecs can be used
+     */
     public static boolean isUnsafeSupported() {
         Boolean unsafeSupported = UnsafeAccess.unsafeSupported;
         if (unsafeSupported != null) {

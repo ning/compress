@@ -15,10 +15,10 @@ import com.ning.compress.lzf.impl.VanillaChunkEncoder;
 public class ChunkEncoderFactory
 {
     /**
-     * @deprecated There is no need to create an instance of this class; use
+     * @deprecated Since 1.2.2: there is no need to create an instance of this class; use
      *    the static factory methods.
      */
-    @Deprecated
+    @Deprecated // @since 1.2.2
     public ChunkEncoderFactory() { }
 
     /*
