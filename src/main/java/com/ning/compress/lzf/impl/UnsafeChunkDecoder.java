@@ -32,7 +32,12 @@ public class UnsafeChunkDecoder extends ChunkDecoder
      */
     private final static int MAX_BACK_REF_LENGTH = 264;
     
-    public UnsafeChunkDecoder() { }
+    /**
+     * @throws IllegalStateException if {@code Unsafe} is not supported on this platform
+     */
+    public UnsafeChunkDecoder() {
+        UnsafeAccess.checkUnsafeSupported();
+    }
 
     @Override
     public final int decodeChunk(final InputStream is, final byte[] inputBuffer, final byte[] outputBuffer)

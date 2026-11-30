@@ -13,9 +13,9 @@ import java.lang.reflect.Field;
  * warnings when they don't use the {@code Unsafe}-based implementation.
  */
 @SuppressWarnings("restriction")
-public class UnsafeAccess {
+public final class UnsafeAccess {
     // Separate nested class to delay loading of `Unsafe` (and potentially triggering a `LinkageError`)
-    // And to make it package-private, preventing users from accessing it
+    // until it is actually needed; package-private so that only the codecs in this package can use it
     static class Access {
         static final Unsafe unsafe;
 
@@ -34,6 +34,8 @@ public class UnsafeAccess {
 
     private static volatile Boolean unsafeSupported = null;
 
+    private UnsafeAccess() { }
+
     public static boolean isUnsafeSupported() {
         Boolean unsafeSupported = UnsafeAccess.unsafeSupported;
         if (unsafeSupported != null) {
@@ -44,11 +46,25 @@ public class UnsafeAccess {
             Unsafe unsafe = Access.unsafe;
             byte[] array = { 1 };
             unsafeSupported = unsafe.getByte(array, Access.BYTE_ARRAY_OFFSET) == array[0];
-        } catch (RuntimeException | LinkageError e) {
+        } catch (Throwable t) {
+            // Catch everything: "optimal" codec selection must never hard-fail, only fall back
             unsafeSupported = false;
         }
         // Tolerate concurrent initialization by multiple threads
         UnsafeAccess.unsafeSupported = unsafeSupported;
         return unsafeSupported;
+    }
+
+    /**
+     * Verifies that {@code Unsafe} can be used, for codecs constructed directly
+     * rather than through the factories; fails fast instead of on first use.
+     *
+     * @throws IllegalStateException if {@code Unsafe} is not supported
+     */
+    static void checkUnsafeSupported() {
+        if (!isUnsafeSupported()) {
+            throw new IllegalStateException("`sun.misc.Unsafe` is not supported on this platform;"
+                    + " use the 'safe' (Vanilla) codec instead");
+        }
     }
 }

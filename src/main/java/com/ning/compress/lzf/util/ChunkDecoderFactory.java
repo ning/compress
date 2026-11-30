@@ -15,12 +15,7 @@ import com.ning.compress.lzf.impl.UnsafeChunkDecoder;
  */
 public class ChunkDecoderFactory
 {
-    /**
-     * @deprecated There is no need to create an instance of this class; use
-     *    the static factory methods.
-     */
-    @Deprecated
-    public ChunkDecoderFactory() { }
+    private ChunkDecoderFactory() { }
 
     /*
     ///////////////////////////////////////////////////////////////////////

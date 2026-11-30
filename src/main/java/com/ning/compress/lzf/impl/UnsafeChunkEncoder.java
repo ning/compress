@@ -22,20 +22,27 @@ public abstract class UnsafeChunkEncoder
     // All members here (fields, constructors, methods) are at most package-private; users are
     // not supposed to subclass this class
 
+    // Called from within `super(...)` so that the check fails before the base
+    // constructor allocates buffers from the `BufferRecycler`
+    private static int _checkSupported(int totalLength) {
+        UnsafeAccess.checkUnsafeSupported();
+        return totalLength;
+    }
+
     UnsafeChunkEncoder(int totalLength) {
-        super(totalLength);
+        super(_checkSupported(totalLength));
     }
 
     UnsafeChunkEncoder(int totalLength, boolean bogus) {
-        super(totalLength, bogus);
+        super(_checkSupported(totalLength), bogus);
     }
 
     UnsafeChunkEncoder(int totalLength, BufferRecycler bufferRecycler) {
-        super(totalLength, bufferRecycler);
+        super(_checkSupported(totalLength), bufferRecycler);
     }
 
     UnsafeChunkEncoder(int totalLength, BufferRecycler bufferRecycler, boolean bogus) {
-        super(totalLength, bufferRecycler, bogus);
+        super(_checkSupported(totalLength), bufferRecycler, bogus);
     }
 
     /*
