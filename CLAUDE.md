@@ -39,6 +39,13 @@ Because of a Jazzer limitation, each new fuzz test *method* must be listed expli
 `<execution>` in the `fuzz` profile in `pom.xml` — adding a method without that means it never runs.
 Failing fuzz inputs are written under `src/test/resources/**/*Inputs/` (CI uploads them as artifacts).
 
+### `Unsafe`-denied tests (JDK 24+)
+
+`UnsafeDeniedTest` checks the fallback to Vanilla codecs when `Unsafe` is unavailable. It is skipped in
+the normal test run and only executes in the `unsafe-denied` surefire execution of the `jdk24+` profile
+(auto-activated on JDK 24+), which runs it with `--sun-misc-unsafe-memory-access=deny`. Most other
+tests construct Unsafe codecs directly, so the full suite cannot run with `Unsafe` denied.
+
 ### Manual performance testing
 
 The `run-*` / `profile-*` shell scripts run `perf.Manual*` classes directly off `target/classes` and
@@ -55,7 +62,7 @@ The `run-*` / `profile-*` shell scripts run `perf.Manual*` classes directly off 
 
 ### CI
 
-GitHub Actions builds with `./mvnw -B -q -ff -ntp verify` on JDK 8, 11, 17 and 21, plus a separate
+GitHub Actions builds with `./mvnw -B -q -ff -ntp verify` on JDK 8, 11, 17, 21 and 25 (the latter also runs `UnsafeDeniedTest`), plus a separate
 fuzzing job on JDK 17. Coverage (jacoco) is published from the JDK 8 run.
 
 ## Code Architecture
@@ -86,11 +93,17 @@ New public functionality generally needs to be reachable from all three where it
 
 ### Safe vs optimal codec selection
 
-`ChunkDecoderFactory.optimalInstance()` resolves `UnsafeChunkDecoder` via `Class.forName` in a static
-initializer and silently falls back to `VanillaChunkDecoder` on any `Throwable`;
-`ChunkEncoderFactory.optimalInstance()` catches exceptions from `UnsafeChunkEncoders.createEncoder`
-and falls back to `VanillaChunkEncoder`. So "optimal" must never hard-fail on odd platforms — keep
-the fallback paths intact when touching these.
+`ChunkDecoderFactory.optimalInstance()` and `ChunkEncoderFactory.optimalInstance()` guard access to
+the `Unsafe`-based implementation with a `UnsafeAccess.isUnsafeSupported()` check to avoid uncaught
+exceptions and errors.
+If `Unsafe` is not supported, the 'vanilla' decoder and encoder are used as fallback. So "optimal"
+must never hard-fail on odd platforms — keep the fallback paths intact when touching these.
+
+The result of `isUnsafeSupported()` is looked up on demand and not on class initialization of
+`ChunkDecoderFactory` and `ChunkEncoderFactory` to avoid interacting with `Unsafe` if the user
+does not want to use the `Unsafe`-based implementation in the first place. Otherwise the user
+would see warnings on the console due to "JEP 498: Warn upon Use of Memory-Access Methods in
+sun.misc.Unsafe".
 
 ```
 ChunkEncoder (abstract; hashing, chunk splitting, output framing)
